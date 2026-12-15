@@ -339,22 +339,39 @@ function AIMessage({ text, hotels, onSaveAll, saved }) {
 
     // Match only the hotels the AI actually recommended
     const getMatchedHotels = () => {
-        if (!hotels || hotels.length === 0) return [];
-        const mentionedNames = [];
-        const namePattern = /[0-9]+\.\s+\*\*([^*(\n]+)/g;
-        let m;
-        while ((m = namePattern.exec(text)) !== null) {
-            mentionedNames.push(m[1].trim().toLowerCase());
-        }
-        if (mentionedNames.length === 0) return hotels.slice(0, 5);
-        const matched = mentionedNames
-            .map(name => hotels.find(h => {
-                const hn = (h?.content?.hotelName ?? h?.hotelName ?? '').toLowerCase();
-                return hn.includes(name.slice(0, 8)) || name.includes(hn.slice(0, 8));
-            }))
-            .filter(Boolean);
-        return matched.length >= 2 ? matched.slice(0, 5) : hotels.slice(0, 5);
-    };
+    if (!hotels || hotels.length === 0) return [];
+
+    const normalize = value =>
+        (value ?? '').trim().toLowerCase();
+
+    const getHotelName = h =>
+        normalize(h?.content?.hotelName ?? h?.hotelName);
+
+    const validHotels = hotels.filter(h => getHotelName(h) !== '');
+
+    const mentionedNames = [];
+    const namePattern = /[0-9]+\.\s+\*\*([^*(\n]+)/g;
+
+    let m;
+    while ((m = namePattern.exec(text)) !== null) {
+        const name = normalize(m[1]);
+        if (name) mentionedNames.push(name);
+    }
+
+    if (mentionedNames.length === 0) return [];
+
+    const matched = mentionedNames
+        .map(name =>
+            validHotels.find(h => getHotelName(h) === name) ||
+            validHotels.find(h => {
+                const hn = getHotelName(h);
+                return hn.includes(name) || name.includes(hn);
+            })
+        )
+        .filter(Boolean);
+
+    return [...new Set(matched)].slice(0, 5);
+};
 
     const matchedHotels = getMatchedHotels();
     const hasRealHotels = matchedHotels.length > 0;

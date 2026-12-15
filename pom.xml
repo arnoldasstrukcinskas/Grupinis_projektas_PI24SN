@@ -9,7 +9,7 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>lt.viko.eif.astrukcinskas</groupId>
-    <artifactId>Grupinis_playground</artifactId>
+    <artifactId>Grupinis_projektas_PI24SN</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>Grupinis_playground</name>
     <description>Grupinis_playground</description>
