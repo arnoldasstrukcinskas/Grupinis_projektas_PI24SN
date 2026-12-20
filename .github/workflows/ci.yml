@@ -1,4 +1,4 @@
-name: Unit Tests and Code Coverage
+name: CI - Unit Tests, API Tests and Code Coverage
 
 on:
   push:
@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   test:
+    name: Unit Tests and Code Coverage
     runs-on: ubuntu-latest
 
     steps:
@@ -32,3 +33,100 @@ jobs:
           name: jacoco-coverage
           path: target/site/jacoco/
           if-no-files-found: error
+
+  api-tests:
+    name: Postman API Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: tripadvisor_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: testpassword
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v6
+        with:
+          java-version: '17'
+          distribution: temurin
+          cache: maven
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+
+      - name: Install Newman
+        run: npm install -g newman
+
+      - name: Start Ollama
+        run: |
+          docker run -d --name ollama \
+            -p 11434:11434 ollama/ollama
+
+          for i in {1..30}; do
+            if docker exec ollama ollama list; then
+              break
+            fi
+            sleep 2
+          done
+
+          docker exec ollama ollama pull llama3.2:3b
+
+      - name: Build Spring Boot
+        run: bash ./mvnw clean package -DskipTests
+
+      - name: Start Spring Boot and run API tests
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/tripadvisor_test
+          SPRING_DATASOURCE_USERNAME: postgres
+          SPRING_DATASOURCE_PASSWORD: testpassword
+          SPRING_DOCKER_COMPOSE_ENABLED: 'false'
+          SPRING_AI_OLLAMA_BASE_URL: http://localhost:11434
+          EXTERNAL_API_KEY: ${{ secrets.RAPIDAPI_KEY }}
+        run: |
+          java -jar target/*.jar > app.log 2>&1 &
+
+          for i in {1..60}; do
+            if curl -fsS http://localhost:8085/api-docs > /dev/null; then
+              echo "Spring Boot is ready"
+
+              mkdir -p test-results
+
+              newman run postman/TripAdvisor.postman_collection.json \
+                -e postman/Local.postman_environment.json \
+                --timeout-request 300000 \
+                -r cli,junit \
+                --reporter-junit-export test-results/api-tests.xml
+
+              exit $?
+            fi
+            sleep 5
+          done
+
+          echo "Spring Boot failed to start"
+          exit 1
+
+      - name: Upload API test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: api-test-results
+          path: test-results/
+          if-no-files-found: warn
