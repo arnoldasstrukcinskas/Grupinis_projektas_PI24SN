@@ -123,13 +123,20 @@ jobs:
               echo "Spring Boot is ready"
               mkdir -p test-results
 
-              newman run postman/TripAdvisor_API.postman_collection.json \
-                -e postman/TripAdvisor.postman_environment.json \
+              if newman run postman/TripAdvisor.postman_collection.json \
+                -e postman/Local.postman_environment.json \
                 --timeout-request 300000 \
                 -r cli,junit \
-                --reporter-junit-export test-results/api-tests.xml
+                --reporter-junit-export test-results/api-tests.xml; then
 
-              exit $?
+                exit 0
+              else
+                echo "API tests failed. Spring Boot exceptions:"
+
+                grep -Eo '[a-zA-Z0-9_.$]+Exception|[45][0-9]{2} (Unauthorized|Forbidden|Too Many Requests|Bad Gateway|Service Unavailable|Gateway Timeout)' app.log | tail -n 40 || true
+
+                exit 1
+              fi
             fi
 
             sleep 5
