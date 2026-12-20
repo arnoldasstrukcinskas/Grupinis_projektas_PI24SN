@@ -124,7 +124,7 @@ jobs:
               mkdir -p test-results
 
               newman run postman/TripAdvisor_API.postman_collection.json \
-                -e postman/TripAdvisor.postman_environment.postman_environment.json \
+                -e postman/TripAdvisor.postman_environment.json \
                 --timeout-request 300000 \
                 -r cli,junit \
                 --reporter-junit-export test-results/api-tests.xml
