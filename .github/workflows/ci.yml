@@ -102,11 +102,18 @@ jobs:
           EXTERNAL_API_KEY: ${{ secrets.RAPIDAPI_KEY }}
         run: |
           java -jar target/*.jar > app.log 2>&1 &
+          APP_PID=$!
 
           for i in {1..60}; do
-            if curl -fsS http://localhost:8085/api-docs > /dev/null; then
-              echo "Spring Boot is ready"
 
+            if ! kill -0 "$APP_PID" 2>/dev/null; then
+              echo "Spring Boot process stopped"
+              tail -n 80 app.log
+              exit 1
+            fi
+
+            if curl -fs http://localhost:8085/api-docs > /dev/null; then
+              echo "Spring Boot is ready"
               mkdir -p test-results
 
               newman run postman/TripAdvisor.postman_collection.json \
@@ -117,16 +124,10 @@ jobs:
 
               exit $?
             fi
+
             sleep 5
           done
 
           echo "Spring Boot failed to start"
+          tail -n 80 app.log
           exit 1
-
-      - name: Upload API test results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: api-test-results
-          path: test-results/
-          if-no-files-found: warn
