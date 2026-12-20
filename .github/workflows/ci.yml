@@ -73,7 +73,7 @@ jobs:
           node-version: '22'
 
       - name: Install Newman
-        run: npm install -g newman
+        run: npm install -g newman newman-reporter-htmlextra
 
       - name: Start Ollama
         run: |
@@ -121,8 +121,10 @@ jobs:
           newman run postman/TripAdvisor_API.postman_collection.json \
             -e postman/TripAdvisor.postman_environment.json \
             --timeout-request 300000 \
-            -r cli,junit \
-            --reporter-junit-export test-results/api-tests.xml
+            -r cli,junit,htmlextra \
+            --reporter-junit-export test-results/api-tests.xml \
+            --reporter-htmlextra-export test-results/api-tests.html \
+            --reporter-htmlextra-skipSensitiveData
 
       - name: Upload API test results
         if: always()
