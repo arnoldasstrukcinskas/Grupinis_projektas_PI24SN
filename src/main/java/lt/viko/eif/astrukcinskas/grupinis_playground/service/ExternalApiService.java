@@ -21,7 +21,8 @@ public class ExternalApiService {
     private final String apiKey;
     private final HotelsService hotelsService;
 
-    public ExternalApiService(RestClient restClient, @Value("${external.api.key}") String apiKey, HotelsService hotelsService) {
+    public ExternalApiService(RestClient restClient, @Value("${external.api.key}") String apiKey,
+            HotelsService hotelsService) {
         this.restClient = restClient;
         this.apiKey = apiKey;
         this.hotelsService = hotelsService;
@@ -29,6 +30,7 @@ public class ExternalApiService {
 
     /**
      * Gets hotels from api by given data in hotel request data transfer object
+     * 
      * @param requestDto request hotel data transfer object
      * @return List of hotels
      * @throws InvalidObjectException
@@ -41,7 +43,8 @@ public class ExternalApiService {
                 || requestDto.getRoomNumber() <= 0
                 || requestDto.getAdultsNumber() <= 0) {
 
-            throw new InvalidObjectException("Api service: destination id, check in/out dates, room and adults numbers are missing");
+            throw new InvalidObjectException(
+                    "Api service: destination id, check in/out dates, room and adults numbers are missing");
         }
 
         HotelRequestDto request = recreateRequest(requestDto);
@@ -72,7 +75,7 @@ public class ExternalApiService {
         System.out.println("API Response: " + response);
         List<HotelDto> hotels = jsonDataReader(response);
 
-        if(hotels == null){
+        if (hotels == null) {
             hotels = new ArrayList<>();
         }
 
@@ -83,12 +86,13 @@ public class ExternalApiService {
 
     /**
      * Gets location by given name from API
+     * 
      * @param locationName location name
      * @return List of locations
      */
-    public List<LocationDto> getLocations(String locationName){
+    public List<LocationDto> getLocations(String locationName) {
 
-        if (locationName.isEmpty() || locationName.isBlank()){
+        if (locationName.isEmpty() || locationName.isBlank()) {
             throw new InvalidParameterException("API service: missing location name");
         }
 
@@ -97,29 +101,30 @@ public class ExternalApiService {
                         .path("/v1/hotels/locations")
                         .queryParam("locale", "en-gb")
                         .queryParam("name", locationName)
-                        .build()
-                ).headers(httpHeaders -> {
+                        .build())
+                .headers(httpHeaders -> {
                     httpHeaders.add("Content-Type", "application/json");
                     httpHeaders.add("x-rapidapi-host", "booking-com.p.rapidapi.com");
                     httpHeaders.add("x-rapidapi-key", apiKey);
                 })
                 .retrieve()
-                .body(new ParameterizedTypeReference<List<LocationDto>>() {});
-
+                .body(new ParameterizedTypeReference<List<LocationDto>>() {
+                });
 
         return locations;
     }
 
-    //Helpers
+    // Helpers
 
     /**
-     * Method for recreating hotel request data transfer object for avoiding getting/changing bad data in
+     * Method for recreating hotel request data transfer object for avoiding
+     * getting/changing bad data in
      * already defined fields.
+     * 
      * @param requestDto request data transfer object
      * @return
      */
-    private HotelRequestDto recreateRequest(HotelRequestDto requestDto)
-    {
+    private HotelRequestDto recreateRequest(HotelRequestDto requestDto) {
         HotelRequestDto refactoredRequest = new HotelRequestDto();
         refactoredRequest.setDestinationId(requestDto.getDestinationId());
         refactoredRequest.setCheckInDate(requestDto.getCheckInDate());
@@ -134,14 +139,14 @@ public class ExternalApiService {
 
     /**
      * Reads data from json object and converts it to hotel data transfer object
+     * 
      * @param jsonNode hotel data in JSON
      * @return hotel data transfer object
      * @throws InvalidObjectException
      */
     private List<HotelDto> jsonDataReader(JsonNode jsonNode) throws InvalidObjectException {
 
-        if (jsonNode.isEmpty())
-        {
+        if (jsonNode.isEmpty()) {
             throw new InvalidObjectException("Api service: missing data");
         }
 
@@ -149,7 +154,12 @@ public class ExternalApiService {
 
         JsonNode hotelsArray = jsonNode.path("result");
 
-        for (JsonNode hotel : hotelsArray){
+        for (JsonNode hotel : hotelsArray) {
+
+            if (hotel.path("hotel_name").asString().isBlank()) {
+                continue;
+            }
+
             HotelDto hotelDto = new HotelDto();
 
             hotelDto.setHotelName(hotel.path("hotel_name").asString());
@@ -169,7 +179,7 @@ public class ExternalApiService {
             hotelDto.setAddress(hotel.path("address").asString());
             hotelDto.setMainPhotoUrl(hotel.path("main_photo_url").asString());
             hotelDto.setMaxPhotoUrl(hotel.path("max_photo_url").asString());
-            hotelDto.setPhotoUrl1440(hotel.path("max_1440_photo_url"). asString());
+            hotelDto.setPhotoUrl1440(hotel.path("max_1440_photo_url").asString());
             hotelDto.setReviewScoreNumber(hotel.path("review_score").asDouble());
             hotelDto.setReviewScoreWord(hotel.path("review_score_word").asString());
             hotelDto.setReviewNumber(hotel.path("review_nr").asInt());
