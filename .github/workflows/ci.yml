@@ -123,8 +123,8 @@ jobs:
               echo "Spring Boot is ready"
               mkdir -p test-results
 
-              newman run postman/TripAdvisor.postman_collection.json \
-                -e postman/Local.postman_environment.json \
+              newman run postman/TripAdvisor_API.postman_collection.json \
+                -e postman/TripAdvisor.postman_environment.postman_environment.json \
                 --timeout-request 300000 \
                 -r cli,junit \
                 --reporter-junit-export test-results/api-tests.xml
