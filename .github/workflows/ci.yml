@@ -101,7 +101,14 @@ jobs:
           SPRING_AI_OLLAMA_BASE_URL: http://localhost:11434
           EXTERNAL_API_KEY: ${{ secrets.RAPIDAPI_KEY }}
         run: |
-          java -jar target/*.jar > app.log 2>&1 &
+          java -jar target/*.jar \
+            --server.port=8085 \
+            --springdoc.api-docs.path=/api-docs \
+            --spring.jpa.hibernate.ddl-auto=update \
+            --spring.ai.ollama.chat.options.model=llama3.2:3b \
+            --spring.ai.ollama.chat.options.temperature=0.3 \
+            > app.log 2>&1 &
+
           APP_PID=$!
 
           for i in {1..60}; do
